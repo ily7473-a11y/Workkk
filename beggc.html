@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тренировочный трекер</title>
+    <meta name="description" content="Трекер тренировок для отслеживания подходов и веса">
+    
+    <!-- Иконки для PWA -->
+    <link rel="apple-touch-icon" sizes="192x192" href="image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%231a2a6c'/%3E%3Ctext x='96' y='110' font-family='Arial' font-size='80' fill='white' text-anchor='middle'%3E💪%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a2a6c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E💪%3C/text%3E%3C/svg%3E">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            min-height: 100vh;
+            padding: 16px;
+            background-attachment: fixed;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            font-weight: 700;
+        }
+        
+        .current-day {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 1.1em;
+            backdrop-filter: blur(10px);
+            font-weight: 500;
+        }
+        
+        .timer-section {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .timer-display {
+            font-size: 3em;
+            font-weight: 700;
+            margin: 10px 0;
+            color: #4ade80;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .timer-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 80px;
+        }
+        
+        .start-btn {
+            background: #4ade80;
+            color: #1a2a6c;
+        }
+        
+        .pause-btn {
+            background: #f59e0b;
+            color: white;
+        }
+        
+        .reset-btn {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .timer-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        
+        .timer-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .exercise-grid {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .exercise-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+        
+        .exercise-card:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .exercise-name {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+        
+        .exercise-target {
+            font-size: 0.95em;
+            opacity: 0.9;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .weight-recommendation {
+            background: rgba(255, 215, 0, 0.15);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            border-radius: 10px;
+            padding: 12px;
+            margin: 12px 0;
+            text-align: center;
+        }
+        
+        .weight-title {
+            font-weight: 700;
+            color: #fbbf24;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+        
+        .weight-options {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .weight-btn {
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85em;
+            font-weight: 500;
+            min-width: 80px;
+        }
+        
+        .weight-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .weight-btn.selected {
+            background: #fbbf24;
+            color: #1a2a6c;
+            border-color: #fbbf24;
+            font-weight: 600;
+        }
+        
+        .reps-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            justify-content: center;
+        }
+        
+        .rep-item {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.8em;
+            font-weight: 600;
+            user-select: none;
+        }
+        
+        .rep-item.completed {
+            background: #4ade80;
+            color: #1a2a6c;
+            text-decoration: line-through;
+        }
+        
+        .rep-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        
+        .custom-checkbox.checked {
+            background: #4ade80;
+            border-color: #4ade80;
+        }
+        
+        .custom-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .checkbox-label {
+            font-size: 1.05em;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+        
+        .progress-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .progress-bar {
+            height: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #22d3ee);
+            border-radius: 6px;
+            transition: width 0.3s ease;
+        }
+        
+        .day-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .day-btn {
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9em;
+            font-weight: 500;
+            min-width: 40px;
+        }
+        
+        .day-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .day-btn.active {
+            background: #4ade80;
+            border-color: #4ade80;
+            font-weight: 600;
+        }
+        
+        .workout-info {
+            text-align: center;
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        .workout-type {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .rest-time {
+            font-size: 0.95em;
+            opacity: 0.85;
+        }
+        
+        .save-status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9em;
+            opacity: 0.8;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 0 12px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .exercise-grid {
+                gap: 12px;
+            }
+            
+            .exercise-card {
+                padding: 16px;
+            }
+            
+            .exercise-name {
+                font-size: 1.15em;
+            }
+            
+            .timer-display {
+                font-size: 2.2em;
+            }
+            
+            .timer-btn {
+                padding: 8px 12px;
+                font-size: 0.85em;
+                min-width: 70px;
+            }
+            
+            .day-btn {
+                padding: 6px 10px;
+                font-size: 0.85em;
+                min-width: 36px;
+            }
+            
+            .rep-item {
+                width: 28px;
+                height: 28px;
+                font-size: 0.75em;
+            }
+            
+            .reps-container {
+                gap: 4px;
+            }
+            
+            .weight-btn {
+                padding: 5px 10px;
+                font-size: 0.8em;
+                min-width: 70px;
+            }
+            
+            .current-day {
+                font-size: 1em;
+                padding: 8px 16px;
+            }
+        }
+        
+        @media (max-width: 360px) {
+            .rep-item {
+                width: 24px;
+                height: 24px;
+                font-size: 0.7em;
+            }
+            
+            .timer-display {
+                font-size: 1.8em;
+            }
+            
+            .exercise-name {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💪 Тренировочный трекер</h1>
+            <div class="current-day">День <span id="currentDay">1</span></div>
+        </header>
+        
+        <div class="workout-info">
+            <div class="workout-type" id="workoutType">Средняя нагрузка</div>
+            <div class="rest-time" id="restTime">Отдых: 2:30</div>
+        </div>
+        
+        <div class="timer-section">
+            <h3 style="margin-bottom: 12px; font-weight: 600;">⏱️ Таймер отдыха</h3>
+            <div class="timer-display" id="timerDisplay">2:30</div>
+            <div class="timer-controls">
+                <button class="timer-btn start-btn" onclick="startTimer()">Старт</button>
+                <button class="timer-btn pause-btn" onclick="pauseTimer()">Пауза</button>
+                <button class="timer-btn reset-btn" onclick="resetTimer()">Сброс</button>
+            </div>
+        </div>
+        
+        <div class="day-selector" id="daySelector"></div>
+        
+        <div class="exercise-grid" id="exerciseGrid"></div>
+        
+        <div class="progress-section">
+            <div class="progress-header">
+                <span style="font-weight: 600;">Прогресс тренировки</span>
+                <span id="progressText">0/4</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <div class="save-status" id="saveStatus">✅ Прогресс автоматически сохраняется</div>
+    </div>
+
+    <script>
+        // Данные тренировок с рекомендованным весом
+        const workoutData = [
+            { day: 1, type: "Средняя", pullups: "10×8 (обычный)", weight: "Без", pushups: "4×20", dips: "3×8", rest: "2:30", recommendedWeight: null },
+            { day: 2, type: "Лёгкая", pullups: "8×6 (широкий)", weight: "Без", pushups: "3×15", dips: "3×8", rest: "2:00", recommendedWeight: null },
+            { day: 3, type: "Повышенная", pullups: "12×8 (смешанный)", weight: "Без", pushups: "5×25", dips: "4×10", rest: "3:00", recommendedWeight: null },
+            { day: 4, type: "Тяжёлая", pullups: "8×10 (чередовать хваты)", weight: "1 подход +5 кг", pushups: "5×30", dips: "4×10", rest: "3:30", recommendedWeight: 5 },
+            { day: 5, type: "Восстановительная", pullups: "6×6", weight: "Без", pushups: "3×15", dips: "3×8", rest: "2:00", recommendedWeight: null },
+            { day: 6, type: "Контрольная", pullups: "10×10 (смешанный)", weight: "Без", pushups: "5×20", dips: "4×12", rest: "3:00", recommendedWeight: null },
+            { day: 7, type: "Лёгкая", pullups: "8×6 (обычный)", weight: "Без", pushups: "3×15", dips: "3×8", rest: "2:00", recommendedWeight: null },
+            { day: 8, type: "Средняя", pullups: "10×8 (широкий)", weight: "2 подхода +7 кг", pushups: "4×20", dips: "4×10", rest: "2:30", recommendedWeight: 7 },
+            { day: 9, type: "Повышенная", pullups: "12×8 (смешанный)", weight: "3 подхода +7 кг", pushups: "5×25", dips: "4×12", rest: "3:30", recommendedWeight: 7 },
+            { day: 10, type: "Тяжёлая", pullups: "8×12 (чередовать хваты)", weight: "3 подхода +10 кг", pushups: "5×30", dips: "5×12", rest: "4:00", recommendedWeight: 10 },
+            { day: 11, type: "Восстановительная", pullups: "6×8", weight: "Без", pushups: "3×20", dips: "3×10", rest: "2:30", recommendedWeight: null },
+            { day: 12, type: "Контрольная", pullups: "10×10 (обычный)", weight: "3 подхода +10 кг", pushups: "5×25", dips: "4×15", rest: "3:00", recommendedWeight: 10 },
+            { day: 13, type: "Лёгкая", pullups: "8×6 (широкий)", weight: "Без", pushups: "3×15", dips: "3×8", rest: "2:00", recommendedWeight: null },
+            { day: 14, type: "Средняя", pullups: "10×8 (смешанный)", weight: "2 подхода +10 кг", pushups: "4×20", dips: "4×12", rest: "2:30", recommendedWeight: 10 },
+            { day: 15, type: "Повышенная", pullups: "12×8 (смешанный)", weight: "2–3 подхода +12 кг", pushups: "5×25", dips: "5×12", rest: "3:30", recommendedWeight: 12 },
+            { day: 16, type: "Тяжёлая", pullups: "8×12 (чередовать хваты)", weight: "3 подхода +15 кг", pushups: "6×30", dips: "5×15", rest: "4:30", recommendedWeight: 15 },
+            { day: 17, type: "Восстановительная", pullups: "6×8", weight: "Без", pushups: "3×20", dips: "3×10", rest: "2:30", recommendedWeight: null },
+            { day: 18, type: "Финальная", pullups: "10×10 (смешанный)", weight: "3 подхода +15 кг", pushups: "5×25", dips: "5×15", rest: "4:00", recommendedWeight: 15 }
+        ];
+
+        // Глобальные переменные
+        let currentDay = 1;
+        let completedExercises = {};
+        let completedReps = {};
+        let selectedWeights = {};
+        let timerInterval = null;
+        let timerRunning = false;
+        let timerSeconds = 0;
+        let totalTimerSeconds = 0;
+        let saveTimeout = null;
+
+        // Инициализация приложения
+        function init() {
+            createDaySelector();
+            loadProgress();
+            updateUI();
+            setupTimer();
+            updateSaveStatus('✅ Прогресс загружен');
+            setTimeout(() => updateSaveStatus('✅ Прогресс автоматически сохраняется'), 2000);
+        }
+
+        // Создание селектора дней
+        function createDaySelector() {
+            const daySelector = document.getElementById('daySelector');
+            if (!daySelector) return;
+            
+            daySelector.innerHTML = '';
+            
+            workoutData.forEach(workout => {
+                const btn = document.createElement('button');
+                btn.className = 'day-btn';
+                btn.textContent = workout.day;
+                btn.setAttribute('data-day', workout.day);
+                btn.addEventListener('click', () => switchDay(workout.day));
+                if (workout.day === currentDay) {
+                    btn.classList.add('active');
+                }
+                daySelector.appendChild(btn);
+            });
+        }
+
+        // Переключение дня
+        function switchDay(day) {
+            if (day < 1 || day > workoutData.length) return;
+            
+            currentDay = day;
+            const currentDayElement = document.getElementById('currentDay');
+            if (currentDayElement) {
+                currentDayElement.textContent = day;
+            }
+            
+            createDaySelector();
+            updateUI();
+            scheduleSave();
+            setupTimer();
+        }
+
+        // Настройка таймера
+        function setupTimer() {
+            const workout = workoutData.find(w => w.day === currentDay);
+            if (!workout) return;
+            
+            const restTime = workout.rest;
+            const timeParts = restTime.split(':');
+            if (timeParts.length !== 2) return;
+            
+            const minutes = parseInt(timeParts[0]);
+            const seconds = parseInt(timeParts[1]);
+            
+            if (isNaN(minutes) || isNaN(seconds)) return;
+            
+            totalTimerSeconds = minutes * 60 + seconds;
+            timerSeconds = totalTimerSeconds;
+            updateTimerDisplay();
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            const workout = workoutData.find(w => w.day === currentDay);
+            if (!workout) return;
+            
+            // Обновление информации о тренировке
+            const workoutTypeElement = document.getElementById('workoutType');
+            const restTimeElement = document.getElementById('restTime');
+            
+            if (workoutTypeElement) {
+                workoutTypeElement.textContent = workout.type + ' нагрузка';
+            }
+            if (restTimeElement) {
+                restTimeElement.textContent = 'Отдых: ' + workout.rest;
+            }
+            
+            // Создание карточек упражнений
+            const exerciseGrid = document.getElementById('exerciseGrid');
+            if (!exerciseGrid) return;
+            
+            exerciseGrid.innerHTML = '';
+            
+            const exercises = [
+                { name: 'Подтягивания', target: workout.pullups, key: 'pullups' },
+                { name: 'Отягощение', target: workout.weight, key: 'weight' },
+                { name: 'Отжимания', target: workout.pushups, key: 'pushups' },
+                { name: 'Брусья', target: workout.dips, key: 'dips' }
+            ];
+            
+            exercises.forEach(exercise => {
+                const card = document.createElement('div');
+                card.className = 'exercise-card';
+                
+                const isChecked = completedExercises[currentDay]?.[exercise.key] || false;
+                const repsInfo = parseReps(exercise.target);
+                const completedRepsForExercise = completedReps[currentDay]?.[exercise.key] || [];
+                
+                let repsHTML = '';
+                if (repsInfo.reps > 0 && repsInfo.sets > 0) {
+                    repsHTML = '<div class="reps-container">';
+                    for (let i = 0; i < repsInfo.sets; i++) {
+                        const isCompleted = completedRepsForExercise.includes(i);
+                        repsHTML += `<div class="rep-item ${isCompleted ? 'completed' : ''}" 
+                                   data-day="${currentDay}" 
+                                   data-exercise="${exercise.key}" 
+                                   data-index="${i}">
+                                   ${i + 1}
+                                   </div>`;
+                    }
+                    repsHTML += '</div>';
+                    repsHTML += `<div style="text-align: center; margin-top: 8px; font-size: 0.8em; opacity: 0.7;">
+                                ${repsInfo.sets} подходов по ${repsInfo.reps} раз</div>`;
+                }
+                
+                // Добавляем рекомендацию по весу только для подтягиваний в определенные дни
+                let weightHTML = '';
+                if (exercise.key === 'pullups' && workout.recommendedWeight !== null) {
+                    const selectedWeight = selectedWeights[currentDay] || 'none';
+                    weightHTML = `
+                        <div class="weight-recommendation">
+                            <div class="weight-title">🎯 Рекомендованный вес: +${workout.recommendedWeight} кг</div>
+                            <div class="weight-options">
+                                <div class="weight-btn ${selectedWeight === 'none' ? 'selected' : ''}" 
+                                     data-weight="none">Без веса</div>
+                                <div class="weight-btn ${selectedWeight === 'recommended' ? 'selected' : ''}" 
+                                     data-weight="recommended">+${workout.recommendedWeight} кг</div>
+                                <div class="weight-btn ${selectedWeight === 'custom' ? 'selected' : ''}" 
+                                     data-weight="custom">Другой вес</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                card.innerHTML = `
+                    <div class="exercise-header">
+                        <div class="exercise-name">${exercise.name}</div>
+                    </div>
+                    <div class="exercise-target">${exercise.target}</div>
+                    ${weightHTML}
+                    ${repsHTML}
+                    <div class="checkbox-container">
+                        <div class="custom-checkbox ${isChecked ? 'checked' : ''}" 
+                             data-day="${currentDay}" 
+                             data-exercise="${exercise.key}"></div>
+                        <div class="checkbox-label">${isChecked ? 'Упражнение выполнено!' : 'Упражнение выполнено?'}</div>
+                    </div>
+                `;
+                
+                exerciseGrid.appendChild(card);
+            });
+            
+            // Назначаем обработчики событий после добавления в DOM
+            document.querySelectorAll('.rep-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const day = parseInt(this.dataset.day);
+                    const exerciseKey = this.dataset.exercise;
+                    const index = parseInt(this.dataset.index);
+                    toggleRep(day, exerciseKey, index);
+                });
+            });
+            
+            document.querySelectorAll('.custom-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', function() {
+                    const day = parseInt(this.dataset.day);
+                    const exerciseKey = this.dataset.exercise;
+                    toggleExercise(day, exerciseKey);
+                });
+            });
+            
+            document.querySelectorAll('.weight-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const weightOption = this.dataset.weight;
+                    selectWeight(currentDay, weightOption);
+                });
+            });
+            
+            updateProgress();
+        }
+
+        // Парсинг повторений и подходов из строки
+        function parseReps(targetString) {
+            if (!targetString) return { sets: 0, reps: 0 };
+            
+            // Ищем паттерн вида "X×Y"
+            const match = targetString.match(/(\d+)×(\d+)/);
+            if (match) {
+                return {
+                    sets: parseInt(match[1], 10),
+                    reps: parseInt(match[2], 10)
+                };
+            }
+            // Для отягощения или других случаев без повторений
+            return { sets: 0, reps: 0 };
+        }
+
+        // Выбор веса
+        function selectWeight(day, weightOption) {
+            if (!selectedWeights[day]) {
+                selectedWeights[day] = {};
+            }
+            selectedWeights[day] = weightOption;
+            updateUI();
+            scheduleSave();
+        }
+
+        // Переключение состояния упражнения
+        function toggleExercise(day, exerciseKey) {
+            if (!completedExercises[day]) {
+                completedExercises[day] = {};
+            }
+            completedExercises[day][exerciseKey] = !completedExercises[day][exerciseKey];
+            updateUI();
+            scheduleSave();
+        }
+
+        // Переключение состояния подхода
+        function toggleRep(day, exerciseKey, repIndex) {
+            if (!completedReps[day]) {
+                completedReps[day] = {};
+            }
+            if (!completedReps[day][exerciseKey]) {
+                completedReps[day][exerciseKey] = [];
+            }
+            
+            const repsArray = completedReps[day][exerciseKey];
+            const index = repsArray.indexOf(repIndex);
+            if (index > -1) {
+                repsArray.splice(index, 1);
+            } else {
+                repsArray.push(repIndex);
+            }
+            
+            updateUI();
+            scheduleSave();
+        }
+
+        // Обновление прогресса
+        function updateProgress() {
+            const dayProgress = completedExercises[currentDay] || {};
+            const completedCount = Object.values(dayProgress).filter(Boolean).length;
+            const totalCount = 4;
+            const percentage = (completedCount / totalCount) * 100;
+            
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            if (progressFill) {
+                progressFill.style.width = percentage + '%';
+            }
+            if (progressText) {
+                progressText.textContent = `${completedCount}/${totalCount}`;
+            }
+        }
+
+        // Таймер функции
+        function startTimer() {
+            if (timerRunning) return;
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerDisplay();
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerRunning = false;
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!timerRunning) return;
+            clearInterval(timerInterval);
+            timerRunning = false;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSeconds = totalTimerSeconds;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerSeconds / 60);
+            const seconds = timerSeconds % 60;
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (timerDisplay) {
+                timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Планирование сохранения с задержкой (debounce)
+        function scheduleSave() {
+            if (saveTimeout) {
+                clearTimeout(saveTimeout);
+            }
+            saveTimeout = setTimeout(saveProgress, 1000);
+            updateSaveStatus('💾 Сохранение...');
+        }
+
+        // Сохранение прогресса
+        function saveProgress() {
+            try {
+                const dataToSave = {
+                    currentDay,
+                    completedExercises,
+                    completedReps,
+                    selectedWeights,
+                    lastSaved: new Date().toISOString()
+                };
+                localStorage.setItem('workoutProgress', JSON.stringify(dataToSave));
+                updateSaveStatus('✅ Прогресс сохранён');
+                setTimeout(() => updateSaveStatus('✅ Прогресс автоматически сохраняется'), 2000);
+            } catch (e) {
+                console.warn('Не удалось сохранить прогресс:', e);
+                updateSaveStatus('❌ Ошибка сохранения');
+            }
+        }
+
+        // Загрузка прогресса
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('workoutProgress');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    currentDay = data.currentDay || 1;
+                    completedExercises = data.completedExercises || {};
+                    completedReps = data.completedReps || {};
+                    selectedWeights = data.selectedWeights || {};
+                    
+                    // Проверяем целостность данных
+                    if (typeof currentDay !== 'number' || currentDay < 1 || currentDay > workoutData.length) {
+                        currentDay = 1;
+                    }
+                }
+            } catch (e) {
+                console.warn('Не удалось загрузить прогресс:', e);
+                // Используем значения по умолчанию
+                currentDay = 1;
+                completedExercises = {};
+                completedReps = {};
+                selectedWeights = {};
+            }
+        }
+
+        // Обновление статуса сохранения
+        function updateSaveStatus(message) {
+            const statusElement = document.getElementById('saveStatus');
+            if (statusElement) {
+                statusElement.textContent = message;
+            }
+        }
+
+        // Обработка закрытия/обновления страницы
+        window.addEventListener('beforeunload', function() {
+            // Принудительно сохраняем перед закрытием
+            if (saveTimeout) {
+                clearTimeout(saveTimeout);
+            }
+            saveProgress();
+        });
+
+        // Инициализация при загрузке
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
